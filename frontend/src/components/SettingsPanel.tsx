@@ -1,25 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Cloud, Cpu, Eye, EyeOff, Loader2, PlugZap, Save, ScanText, XCircle } from 'lucide-react';
-import { saveSettings, useSettings } from '../lib/settings';
-import { testProvider } from '../lib/translator';
-import { LANG_OPTIONS, TONE_OPTIONS, type AppConfig } from '../types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Cloud, Cpu, KeyRound, Loader2, PlugZap, RefreshCw, Save, ScanText, XCircle } from 'lucide-react';
+import { GROQ_API_KEY_SOURCE, HAS_GROQ_API_KEY, saveSettings, useSettings } from '../lib/settings';
+import { fetchModels } from '../lib/translator';
+import { LANG_OPTIONS, TONE_OPTIONS, type AppConfig, type Provider } from '../types';
 
 type Draft = AppConfig;
 
-const GROQ_SUGGESTED = ['llama-3.3-70b-versatile', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
-const OLLAMA_SUGGESTED = ['qwen2.5:7b', 'gemma2:9b', 'qwen2.5vl:7b'];
-
-/** Settings are stored in this browser's localStorage only. */
+/**
+ * Settings are stored in this browser's localStorage only – EXCEPT the API
+ * key: that only comes from the .env file (VITE_GROQ_API_KEY) and is never
+ * entered here. On first load the model list is fetched with that env key
+ * and shown in a <select> for the user to pick the translation model.
+ */
 export default function SettingsPanel() {
   const saved = useSettings();
   const [draft, setDraft] = useState<Draft>(saved);
-  const [showKey, setShowKey] = useState(false);
   const [busy, setBusy] = useState<'test' | null>(null);
   const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [models, setModels] = useState<string[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsNote, setModelsNote] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const loadSeq = useRef(0);
 
-  // Another tab changed the settings
   useEffect(() => setDraft(saved), [saved]);
 
   const dirty = useMemo(() => (Object.keys(saved) as Array<keyof AppConfig>).some((k) => draft[k] !== saved[k]), [draft, saved]);
@@ -35,12 +38,47 @@ export default function SettingsPanel() {
     setJustSaved(true);
   };
 
+  const loadModels = async (provider: Provider, cfg: Draft) => {
+    const seq = ++loadSeq.current;
+    if (provider === 'groq' && !HAS_GROQ_API_KEY) {
+      setModels([]);
+      setModelsNote('Chưa có VITE_GROQ_API_KEY trong frontend/.env nên chưa lấy được danh sách model.');
+      return;
+    }
+    setModelsLoading(true);
+    try {
+      const r = await fetchModels(cfg, provider);
+      if (seq !== loadSeq.current) return;
+      if (r.ok) {
+        setModels(r.models);
+        setModelsNote(null);
+      } else {
+        setModels([]);
+        setModelsNote(r.message);
+      }
+    } catch (e) {
+      if (seq === loadSeq.current) setModelsNote((e as Error).message);
+    } finally {
+      if (seq === loadSeq.current) setModelsLoading(false);
+    }
+  };
+
+  // First load (and whenever the provider switches): fetch the model list
+  // with the env key and populate the selects automatically.
+  useEffect(() => {
+    void loadModels(draft.provider, draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.provider]);
+
   const runTest = async () => {
     setBusy('test');
     try {
-      const r = await testProvider(draft, draft.provider);
+      const r = await fetchModels(draft, draft.provider);
       setTest(r);
-      if (r.ok) setModels(r.models);
+      if (r.ok) {
+        setModels(r.models);
+        setModelsNote(null);
+      }
     } catch (e) {
       setTest({ ok: false, message: (e as Error).message });
     } finally {
@@ -49,11 +87,9 @@ export default function SettingsPanel() {
   };
 
   const isGroq = draft.provider === 'groq';
-  const modelList = Array.from(new Set([...(isGroq ? GROQ_SUGGESTED : OLLAMA_SUGGESTED), ...models]));
 
   return (
     <div className="flex flex-col gap-6 p-5">
-      {/* Provider */}
       <section>
         <span className="label">Nhà cung cấp AI</span>
         <div className="grid grid-cols-2 gap-1 rounded-lg border border-ink-700 bg-ink-900 p-1">
@@ -68,6 +104,7 @@ export default function SettingsPanel() {
               onClick={() => {
                 set('provider', v);
                 setModels([]);
+                setModelsNote(null);
               }}
               className={`flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition ${
                 draft.provider === v ? 'bg-hanko text-white shadow' : 'text-ink-400 hover:text-ink-200'
@@ -82,36 +119,40 @@ export default function SettingsPanel() {
       {isGroq ? (
         <section className="space-y-4">
           <div>
-            <label className="label" htmlFor="groq-key">
-              Groq API key
-            </label>
-            <div className="relative">
-              <input
-                id="groq-key"
-                type={showKey ? 'text' : 'password'}
-                className="field pr-10 font-mono"
-                placeholder="gsk_…"
-                value={draft.groqApiKey}
-                onChange={(e) => set('groqApiKey', e.target.value)}
-                autoComplete="off"
-              />
-              <button
-                type="button"
-                className="absolute right-1 top-1/2 -translate-y-1/2 btn-icon"
-                onClick={() => setShowKey((s) => !s)}
-                aria-label="Hiện/ẩn key"
-              >
-                {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+            <span className="label">
+              <KeyRound className="mr-1 inline h-3.5 w-3.5" />
+              Groq API key (từ .env)
+            </span>
+            <div
+              className={`flex items-start gap-2 rounded-md border px-3 py-2 text-xs ${
+                HAS_GROQ_API_KEY ? 'border-jade/30 bg-jade/10 text-jade' : 'border-hanko/30 bg-hanko-soft text-hanko'
+              }`}
+            >
+              {HAS_GROQ_API_KEY ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+              <span>
+                {HAS_GROQ_API_KEY
+                  ? 'Đã cấu hình qua file frontend/.env (VITE_GROQ_API_KEY) – key không nhập và không lưu ở trang này.'
+                  : 'Chưa có key: thêm VITE_GROQ_API_KEY vào file frontend/.env rồi khởi động lại dev server.'}
+              </span>
             </div>
             <p className="mt-1.5 text-xs text-ink-500">
-              Key chỉ lưu trong localStorage của trình duyệt này. Lấy key miễn phí tại{' '}
+              Nguồn key: <span className="font-mono">{GROQ_API_KEY_SOURCE === 'env' ? '.env' : 'chưa có'}</span>. Lấy key miễn phí tại{' '}
               <a className="text-hanko hover:underline" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">
                 console.groq.com/keys
               </a>
             </p>
           </div>
-          <ModelInput id="groq-model" label="Model dịch" value={draft.groqModel} options={modelList} onChange={(v) => set('groqModel', v)} />
+          <ModelSelect
+            id="groq-model"
+            label="Model dịch"
+            value={draft.groqModel}
+            models={models}
+            loading={modelsLoading}
+            disabled={!HAS_GROQ_API_KEY}
+            note={modelsNote}
+            onRefresh={() => void loadModels('groq', draft)}
+            onChange={(v) => set('groqModel', v)}
+          />
         </section>
       ) : (
         <section className="space-y-4">
@@ -124,10 +165,21 @@ export default function SettingsPanel() {
               className="field font-mono"
               value={draft.ollamaUrl}
               onChange={(e) => set('ollamaUrl', e.target.value)}
+              onBlur={() => void loadModels('ollama', draft)}
               placeholder="http://127.0.0.1:11434"
             />
+            <p className="mt-1.5 text-xs text-ink-500">Mặc định lấy từ VITE_OLLAMA_URL trong frontend/.env. Ollama không dùng API key.</p>
           </div>
-          <ModelInput id="ollama-model" label="Model dịch" value={draft.ollamaModel} options={modelList} onChange={(v) => set('ollamaModel', v)} />
+          <ModelSelect
+            id="ollama-model"
+            label="Model dịch"
+            value={draft.ollamaModel}
+            models={models}
+            loading={modelsLoading}
+            note={modelsNote}
+            onRefresh={() => void loadModels('ollama', draft)}
+            onChange={(v) => set('ollamaModel', v)}
+          />
         </section>
       )}
 
@@ -150,7 +202,6 @@ export default function SettingsPanel() {
 
       <hr className="border-ink-800" />
 
-      {/* Translation */}
       <section className="space-y-4">
         <div>
           <label className="label" htmlFor="src-lang">
@@ -199,7 +250,6 @@ export default function SettingsPanel() {
 
       <hr className="border-ink-800" />
 
-      {/* OCR */}
       <section className="space-y-4">
         <div>
           <span className="label">Nhận diện chữ (OCR)</span>
@@ -230,19 +280,26 @@ export default function SettingsPanel() {
 
         {draft.ocrEngine === 'vision' &&
           (isGroq ? (
-            <ModelInput
+            <ModelSelect
               id="groq-vision"
               label="Model vision (Groq)"
               value={draft.groqVisionModel}
-              options={modelList}
+              models={models}
+              loading={modelsLoading}
+              disabled={!HAS_GROQ_API_KEY}
+              note={modelsNote}
+              onRefresh={() => void loadModels('groq', draft)}
               onChange={(v) => set('groqVisionModel', v)}
             />
           ) : (
-            <ModelInput
+            <ModelSelect
               id="ollama-vision"
               label="Model vision (Ollama)"
               value={draft.ollamaVisionModel}
-              options={modelList}
+              models={models}
+              loading={modelsLoading}
+              note={modelsNote}
+              onRefresh={() => void loadModels('ollama', draft)}
               onChange={(v) => set('ollamaVisionModel', v)}
             />
           ))}
@@ -290,30 +347,54 @@ export default function SettingsPanel() {
   );
 }
 
-function ModelInput({
+function ModelSelect({
   id,
   label,
   value,
-  options,
+  models,
+  loading,
+  disabled,
+  note,
+  onRefresh,
   onChange,
 }: {
   id: string;
   label: string;
   value: string;
-  options: string[];
+  models: string[];
+  loading?: boolean;
+  disabled?: boolean;
+  note?: string | null;
+  onRefresh: () => void;
   onChange: (v: string) => void;
 }) {
+  const options = Array.from(new Set([value, ...models].filter(Boolean)));
   return (
     <div>
-      <label className="label" htmlFor={id}>
-        {label}
-      </label>
-      <input id={id} className="field font-mono" list={`${id}-list`} value={value} onChange={(e) => onChange(e.target.value)} />
-      <datalist id={`${id}-list`}>
+      <div className="flex items-center justify-between">
+        <label className="label" htmlFor={id}>
+          {label}
+        </label>
+        <button type="button" className="btn-icon" onClick={onRefresh} disabled={loading || disabled} aria-label="Tải lại danh sách model" title="Tải lại danh sách model">
+          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+      <select id={id} className="field font-mono" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         {options.map((m) => (
-          <option key={m} value={m} />
+          <option key={m} value={m}>
+            {m}
+          </option>
         ))}
-      </datalist>
+      </select>
+      <p className="mt-1.5 text-xs text-ink-500">
+        {loading
+          ? 'Đang lấy danh sách model từ nhà cung cấp…'
+          : note
+            ? note
+            : models.length
+              ? `${models.length} model lấy từ API bằng key trong .env – chọn model để dịch.`
+              : 'Danh sách model sẽ tự hiện ở đây khi vào trang.'}
+      </p>
     </div>
   );
 }

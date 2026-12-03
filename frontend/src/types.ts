@@ -4,10 +4,13 @@ export type Tone = 'manga' | 'tienhiep' | 'doithuong';
 export type OcrEngine = 'tesseract' | 'vision';
 export type PageStatus = 'queued' | 'ocr' | 'translating' | 'rendering' | 'done' | 'error';
 
-/** All settings live in the browser's localStorage (see lib/settings.ts). */
+/**
+ * Settings kept in the browser's localStorage (see lib/settings.ts).
+ * The Groq API key is NOT part of this: it only comes from the .env file
+ * (VITE_GROQ_API_KEY) and is never entered in the UI or stored here.
+ */
 export interface AppConfig {
   provider: Provider;
-  groqApiKey: string;
   groqModel: string;
   groqVisionModel: string;
   ollamaUrl: string;

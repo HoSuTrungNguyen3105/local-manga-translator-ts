@@ -3,14 +3,37 @@ import type { AppConfig } from '../types';
 
 const KEY = 'manga-dich:settings';
 
+// ---------------------------------------------------------------------------
+// API key + default models come from the .env file ONLY (never typed into
+// the UI, never stored in localStorage). Vite reads frontend/.env and only
+// exposes variables prefixed with VITE_. Restart `npm run dev` after editing
+// .env – the values are baked in when the dev server starts.
+// ---------------------------------------------------------------------------
+// Literal accesses only – Vite statically replaces each import.meta.env.VITE_*
+// reference, a dynamic import.meta.env[name] lookup would come back empty in
+// a production build.
+const ENV: Record<string, string> = {
+  VITE_GROQ_API_KEY: (import.meta.env.VITE_GROQ_API_KEY as string | undefined) ?? '',
+  VITE_GROQ_MODEL: (import.meta.env.VITE_GROQ_MODEL as string | undefined) ?? '',
+  VITE_GROQ_VISION_MODEL: (import.meta.env.VITE_GROQ_VISION_MODEL as string | undefined) ?? '',
+  VITE_OLLAMA_URL: (import.meta.env.VITE_OLLAMA_URL as string | undefined) ?? '',
+  VITE_OLLAMA_MODEL: (import.meta.env.VITE_OLLAMA_MODEL as string | undefined) ?? '',
+  VITE_OLLAMA_VISION_MODEL: (import.meta.env.VITE_OLLAMA_VISION_MODEL as string | undefined) ?? '',
+};
+
+const env = (name: string): string => (ENV[name] ?? '').trim();
+
+export const GROQ_API_KEY = env('VITE_GROQ_API_KEY');
+export const HAS_GROQ_API_KEY = GROQ_API_KEY.length > 0;
+export const GROQ_API_KEY_SOURCE: 'env' | 'none' = HAS_GROQ_API_KEY ? 'env' : 'none';
+
 export const DEFAULT_CONFIG: AppConfig = {
   provider: 'groq',
-  groqApiKey: '',
-  groqModel: 'llama-3.3-70b-versatile',
-  groqVisionModel: 'meta-llama/llama-4-scout-17b-16e-instruct',
-  ollamaUrl: 'http://127.0.0.1:11434',
-  ollamaModel: 'qwen2.5:7b',
-  ollamaVisionModel: 'qwen2.5vl:7b',
+  groqModel: env('VITE_GROQ_MODEL') || 'llama-3.3-70b-versatile',
+  groqVisionModel: env('VITE_GROQ_VISION_MODEL') || 'meta-llama/llama-4-scout-17b-16e-instruct',
+  ollamaUrl: env('VITE_OLLAMA_URL') || 'http://127.0.0.1:11434',
+  ollamaModel: env('VITE_OLLAMA_MODEL') || 'qwen2.5:7b',
+  ollamaVisionModel: env('VITE_OLLAMA_VISION_MODEL') || 'qwen2.5vl:7b',
   sourceLang: 'auto',
   tone: 'manga',
   ocrEngine: 'tesseract',
@@ -22,7 +45,12 @@ export const DEFAULT_CONFIG: AppConfig = {
 function read(): AppConfig {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULT_CONFIG, ...(JSON.parse(raw) as Partial<AppConfig>) } : { ...DEFAULT_CONFIG };
+    if (!raw) return { ...DEFAULT_CONFIG };
+    const parsed = JSON.parse(raw) as Partial<AppConfig> & Record<string, unknown>;
+    // Older versions stored the Groq key in localStorage – drop it for good:
+    // from now on the key only ever comes from the .env file.
+    delete parsed.groqApiKey;
+    return { ...DEFAULT_CONFIG, ...parsed };
   } catch {
     return { ...DEFAULT_CONFIG };
   }

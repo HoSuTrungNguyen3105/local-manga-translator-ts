@@ -1,4 +1,4 @@
-import { getSettings, GROQ_API_KEY } from './settings';
+import { getSettings, GROQ_API_KEY, ollamaAuthHeaders } from './settings';
 import type { AppConfig, Provider, SourceLang, Tone } from '../types';
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1';
@@ -59,7 +59,7 @@ export async function chatJson<T = unknown>(messages: ChatMessage[], opts: ChatO
 
   try {
     if (provider === 'groq') {
-      if (!GROQ_API_KEY) throw new Error('Chưa có VITE_GROQ_API_KEY trong file frontend/.env – thêm key vào .env rồi khởi động lại dev server.');
+      if (!GROQ_API_KEY) throw new Error('Chưa có VITE_GROQ_API_KEY – chạy local: thêm vào frontend/.env rồi khởi động lại dev server; bản deploy: đặt GitHub Secret VITE_GROQ_API_KEY rồi chạy lại workflow.');
       const body = {
         model: opts.model ?? cfg.groqModel,
         temperature: opts.temperature ?? 0.3,
@@ -91,7 +91,7 @@ export async function chatJson<T = unknown>(messages: ChatMessage[], opts: ChatO
     const base = cfg.ollamaUrl.replace(/\/+$/, '');
     const res = await fetch(`${base}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...ollamaAuthHeaders() },
       body: JSON.stringify({
         model: opts.model ?? cfg.ollamaModel,
         stream: false,
@@ -172,7 +172,7 @@ export async function translateBubbles(
 export async function testProvider(cfg: AppConfig, provider: Provider): Promise<{ ok: boolean; models: string[]; message: string }> {
   try {
     if (provider === 'groq') {
-      if (!GROQ_API_KEY) return { ok: false, models: [], message: 'Chưa có VITE_GROQ_API_KEY trong file frontend/.env – thêm key rồi khởi động lại dev server' };
+      if (!GROQ_API_KEY) return { ok: false, models: [], message: 'Chưa có VITE_GROQ_API_KEY – chạy local: thêm vào frontend/.env rồi khởi động lại dev server; bản deploy: đặt GitHub Secret VITE_GROQ_API_KEY rồi chạy lại workflow' };
       const res = await fetch(`${GROQ_BASE}/models`, { headers: { Authorization: `Bearer ${GROQ_API_KEY}` } });
       if (!res.ok) return { ok: false, models: [], message: `Groq ${res.status}: ${(await res.text()).slice(0, 200)}` };
       const json = (await res.json()) as { data: Array<{ id: string }> };
@@ -180,7 +180,7 @@ export async function testProvider(cfg: AppConfig, provider: Provider): Promise<
       return { ok: true, models, message: `Kết nối Groq OK – ${models.length} model` };
     }
     const base = cfg.ollamaUrl.replace(/\/+$/, '');
-    const res = await fetch(`${base}/api/tags`);
+    const res = await fetch(`${base}/api/tags`, { headers: { ...ollamaAuthHeaders() } });
     if (!res.ok) return { ok: false, models: [], message: `Ollama ${res.status}` };
     const json = (await res.json()) as { models: Array<{ name: string }> };
     const models = json.models.map((m) => m.name).sort();

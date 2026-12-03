@@ -27,7 +27,7 @@ npm run dev          # mở http://localhost:5173
 Trong cột Cài đặt:
 
 - **Groq Cloud**: key lấy từ `frontend/.env` (`VITE_GROQ_API_KEY`, miễn phí tại https://console.groq.com/keys) – giao diện chỉ hiện trạng thái *đã/chưa cấu hình*, không có ô nhập key. Vừa vào trang, danh sách model được lấy bằng key đó và hiện trong ô **select Model dịch** → chọn model → *Lưu cài đặt*. Sửa `.env` xong phải khởi động lại `npm run dev`.
-- **Ollama Local**: `ollama pull qwen2.5:7b` → chọn *Ollama Local* – danh sách model tự lấy từ Ollama (`/api/tags`) hiện trong ô select → *Kiểm tra kết nối* → *Lưu*. Địa chỉ mặc định lấy từ `VITE_OLLAMA_URL` trong `.env`.
+- **Ollama**: local thì `ollama pull qwen2.5:7b` → chọn *Ollama Local* – danh sách model tự lấy từ Ollama (`/api/tags`) hiện trong ô select → *Kiểm tra kết nối* → *Lưu*. Địa chỉ mặc định lấy từ `VITE_OLLAMA_URL` trong `.env`, local không cần key. Muốn dùng **Ollama Cloud** thì đặt `VITE_OLLAMA_URL=https://ollama.com` và `VITE_OLLAMA_API_KEY=<key>` trong `.env` (bản deploy: GitHub Secret cùng tên + thêm vào env của bước build trong workflow) – app tự gửi key dạng Bearer. Lưu ý: trang deploy là https nên không gọi được Ollama local ở 127.0.0.1, chỉ Cloud mới chạy được trên bản deploy.
   Ollama mặc định cho phép trang `localhost` gọi tới. Nếu báo lỗi kết nối/CORS, đặt biến môi trường `OLLAMA_ORIGINS=*` rồi khởi động lại Ollama.
 
 > API key chỉ nằm trong file `frontend/.env` trên máy của bạn (đã git-ignore) và được gửi thẳng từ trình duyệt tới Groq.

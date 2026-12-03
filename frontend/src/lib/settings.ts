@@ -16,6 +16,7 @@ const ENV: Record<string, string> = {
   VITE_GROQ_API_KEY: (import.meta.env.VITE_GROQ_API_KEY as string | undefined) ?? '',
   VITE_GROQ_MODEL: (import.meta.env.VITE_GROQ_MODEL as string | undefined) ?? '',
   VITE_GROQ_VISION_MODEL: (import.meta.env.VITE_GROQ_VISION_MODEL as string | undefined) ?? '',
+  VITE_OLLAMA_API_KEY: (import.meta.env.VITE_OLLAMA_API_KEY as string | undefined) ?? '',
   VITE_OLLAMA_URL: (import.meta.env.VITE_OLLAMA_URL as string | undefined) ?? '',
   VITE_OLLAMA_MODEL: (import.meta.env.VITE_OLLAMA_MODEL as string | undefined) ?? '',
   VITE_OLLAMA_VISION_MODEL: (import.meta.env.VITE_OLLAMA_VISION_MODEL as string | undefined) ?? '',
@@ -26,6 +27,16 @@ const env = (name: string): string => (ENV[name] ?? '').trim();
 export const GROQ_API_KEY = env('VITE_GROQ_API_KEY');
 export const HAS_GROQ_API_KEY = GROQ_API_KEY.length > 0;
 export const GROQ_API_KEY_SOURCE: 'env' | 'none' = HAS_GROQ_API_KEY ? 'env' : 'none';
+
+// Ollama: a local server needs no key, but Ollama Cloud (https://ollama.com)
+// requires one – it also only ever comes from the .env file.
+export const OLLAMA_API_KEY = env('VITE_OLLAMA_API_KEY');
+export const HAS_OLLAMA_API_KEY = OLLAMA_API_KEY.length > 0;
+export const OLLAMA_API_KEY_SOURCE: 'env' | 'none' = HAS_OLLAMA_API_KEY ? 'env' : 'none';
+
+/** Authorization header for Ollama calls, or an empty object without a key. */
+export const ollamaAuthHeaders = (): Record<string, string> =>
+  OLLAMA_API_KEY ? { Authorization: `Bearer ${OLLAMA_API_KEY}` } : {};
 
 export const DEFAULT_CONFIG: AppConfig = {
   provider: 'groq',

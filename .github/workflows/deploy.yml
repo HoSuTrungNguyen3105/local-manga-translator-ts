@@ -1,4 +1,7 @@
 name: Deploy to GitHub Pages
+env:
+  VITE_BASE: /local-manga-translator-ts/
+  VITE_GROQ_API_KEY: ${{ secrets.VITE_GROQ_API_KEY }}
 
 on:
   push:

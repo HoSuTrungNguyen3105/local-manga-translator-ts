@@ -29,6 +29,10 @@ function userscript(): Plugin {
 }
 
 export default defineConfig({
+  // Local dev stays at '/'. The GitHub Pages workflow sets
+  // VITE_BASE=/local-manga-translator-ts/ so assets resolve under the
+  // project sub-path (see DEPLOY.md).
+  base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss(), userscript()],
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },

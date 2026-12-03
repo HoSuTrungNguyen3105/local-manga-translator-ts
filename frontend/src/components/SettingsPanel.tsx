@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Cloud, Cpu, KeyRound, Loader2, PlugZap, RefreshCw, Save, ScanText, XCircle } from 'lucide-react';
-import { GROQ_API_KEY_SOURCE, HAS_GROQ_API_KEY, saveSettings, useSettings } from '../lib/settings';
+import { GROQ_API_KEY_SOURCE, HAS_GROQ_API_KEY, HAS_OLLAMA_API_KEY, OLLAMA_API_KEY_SOURCE, saveSettings, useSettings } from '../lib/settings';
 import { fetchModels } from '../lib/translator';
 import { LANG_OPTIONS, TONE_OPTIONS, type AppConfig, type Provider } from '../types';
 
@@ -132,7 +132,7 @@ export default function SettingsPanel() {
               <span>
                 {HAS_GROQ_API_KEY
                   ? 'Đã cấu hình qua file frontend/.env (VITE_GROQ_API_KEY) – key không nhập và không lưu ở trang này.'
-                  : 'Chưa có key: thêm VITE_GROQ_API_KEY vào file frontend/.env rồi khởi động lại dev server.'}
+                  : 'Chưa có key: chạy local thì thêm VITE_GROQ_API_KEY vào frontend/.env rồi khởi động lại dev server; bản deploy thì đặt GitHub Secret cùng tên rồi chạy lại workflow.'}
               </span>
             </div>
             <p className="mt-1.5 text-xs text-ink-500">
@@ -157,6 +157,27 @@ export default function SettingsPanel() {
       ) : (
         <section className="space-y-4">
           <div>
+            <span className="label">
+              <KeyRound className="mr-1 inline h-3.5 w-3.5" />
+              Ollama API key (từ .env)
+            </span>
+            <div
+              className={`flex items-start gap-2 rounded-md border px-3 py-2 text-xs ${
+                HAS_OLLAMA_API_KEY ? 'border-jade/30 bg-jade/10 text-jade' : 'border-ink-700 bg-ink-900 text-ink-400'
+              }`}
+            >
+              {HAS_OLLAMA_API_KEY ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> : <PlugZap className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+              <span>
+                {HAS_OLLAMA_API_KEY
+                  ? 'Đã cấu hình qua .env (VITE_OLLAMA_API_KEY) – key tự gửi kèm dạng Bearer khi gọi Ollama, không nhập và không lưu ở trang này.'
+                  : 'Chưa có VITE_OLLAMA_API_KEY trong .env. Ollama local không cần key; chỉ Ollama Cloud (https://ollama.com) mới cần – khi đó thêm key vào .env / GitHub Secret rồi tải lại trang.'}
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs text-ink-500">
+              Nguồn key: <span className="font-mono">{OLLAMA_API_KEY_SOURCE === 'env' ? '.env' : 'chưa có'}</span>
+            </p>
+          </div>
+          <div>
             <label className="label" htmlFor="ollama-url">
               Địa chỉ Ollama
             </label>
@@ -168,7 +189,7 @@ export default function SettingsPanel() {
               onBlur={() => void loadModels('ollama', draft)}
               placeholder="http://127.0.0.1:11434"
             />
-            <p className="mt-1.5 text-xs text-ink-500">Mặc định lấy từ VITE_OLLAMA_URL trong frontend/.env. Ollama không dùng API key.</p>
+            <p className="mt-1.5 text-xs text-ink-500">Mặc định lấy từ VITE_OLLAMA_URL trong frontend/.env (local: http://127.0.0.1:11434, Cloud: https://ollama.com).</p>
           </div>
           <ModelSelect
             id="ollama-model"

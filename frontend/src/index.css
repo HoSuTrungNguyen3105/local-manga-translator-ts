@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* "Sumi ink" workspace with a hanko-stamp vermilion accent */
+  --color-ink-950: #0d0d0f;
+  --color-ink-900: #141417;
+  --color-ink-850: #1a1a1e;
+  --color-ink-800: #212126;
+  --color-ink-700: #2c2c33;
+  --color-ink-600: #3b3b44;
+  --color-ink-500: #5a5a66;
+  --color-ink-400: #8a8a96;
+  --color-ink-300: #b4b4bd;
+  --color-ink-200: #d9d9de;
+  --color-paper: #f3efe6;
+  --color-hanko: #e8452c;
+  --color-hanko-soft: #e8452c26;
+  --color-jade: #3fbf8f;
+  --color-amber: #f0b44c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-ink-950);
+  color: var(--color-ink-200);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle screentone dot pattern used as a background texture */
+.screentone {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink-600) 55%, transparent) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+}
+
+@layer components {
+.field {
+  @apply w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-200 outline-none transition placeholder:text-ink-500 focus:border-hanko/70 focus:ring-2 focus:ring-hanko/20;
+}
+
+.label {
+  @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400;
+}
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@layer components {
+.btn-primary {
+  @apply btn bg-hanko text-white hover:brightness-110 active:brightness-95;
+}
+.btn-ghost {
+  @apply btn border border-ink-700 bg-ink-850 text-ink-200 hover:border-ink-600 hover:bg-ink-800;
+}
+.btn-icon {
+  @apply inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-300 transition hover:bg-ink-700 hover:text-white disabled:opacity-40;
+}
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-ink-700);
+  border-radius: 8px;
+  border: 2px solid var(--color-ink-950);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

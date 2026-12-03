@@ -25,7 +25,7 @@
   // Config (persisted with GM_setValue)
   // ---------------------------------------------------------------------------
   const DEFAULTS = {
-    uiUrl: 'http://localhost:5173', // the Web UI tab that does OCR + translation
+    uiUrl: 'https://hosutrungnguyen3105.github.io/local-manga-translator-ts/', // the Web UI tab that does OCR + translation
     sourceLang: '', // '' = use the language chosen in the Web UI
     concurrency: 2,
     autoMode: false, // translate pages automatically as you scroll

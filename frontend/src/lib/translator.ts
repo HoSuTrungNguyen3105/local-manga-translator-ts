@@ -1,4 +1,4 @@
-import { getSettings } from './settings';
+import { getSettings, GROQ_API_KEY } from './settings';
 import type { AppConfig, Provider, SourceLang, Tone } from '../types';
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1';
@@ -59,7 +59,7 @@ export async function chatJson<T = unknown>(messages: ChatMessage[], opts: ChatO
 
   try {
     if (provider === 'groq') {
-      if (!cfg.groqApiKey) throw new Error('Chưa nhập Groq API key (cột Cài đặt bên trái).');
+      if (!GROQ_API_KEY) throw new Error('Chưa có VITE_GROQ_API_KEY trong file frontend/.env – thêm key vào .env rồi khởi động lại dev server.');
       const body = {
         model: opts.model ?? cfg.groqModel,
         temperature: opts.temperature ?? 0.3,
@@ -78,7 +78,7 @@ export async function chatJson<T = unknown>(messages: ChatMessage[], opts: ChatO
       };
       const res = await fetch(`${GROQ_BASE}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.groqApiKey}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ_API_KEY}` },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -172,8 +172,8 @@ export async function translateBubbles(
 export async function testProvider(cfg: AppConfig, provider: Provider): Promise<{ ok: boolean; models: string[]; message: string }> {
   try {
     if (provider === 'groq') {
-      if (!cfg.groqApiKey) return { ok: false, models: [], message: 'Chưa có Groq API key' };
-      const res = await fetch(`${GROQ_BASE}/models`, { headers: { Authorization: `Bearer ${cfg.groqApiKey}` } });
+      if (!GROQ_API_KEY) return { ok: false, models: [], message: 'Chưa có VITE_GROQ_API_KEY trong file frontend/.env – thêm key rồi khởi động lại dev server' };
+      const res = await fetch(`${GROQ_BASE}/models`, { headers: { Authorization: `Bearer ${GROQ_API_KEY}` } });
       if (!res.ok) return { ok: false, models: [], message: `Groq ${res.status}: ${(await res.text()).slice(0, 200)}` };
       const json = (await res.json()) as { data: Array<{ id: string }> };
       const models = json.data.map((m) => m.id).sort();
@@ -189,4 +189,14 @@ export async function testProvider(cfg: AppConfig, provider: Provider): Promise<
     const hint = provider === 'ollama' ? ' – Ollama có đang chạy không? Nếu có, đặt biến môi trường OLLAMA_ORIGINS="*" rồi khởi động lại Ollama.' : '';
     return { ok: false, models: [], message: `Không kết nối được: ${(err as Error).message}${hint}` };
   }
+}
+
+/**
+ * List the models available for a provider, using the API key from the .env
+ * file (Groq) or the local server (Ollama). Called automatically when the
+ * app first opens so the model <select> is populated without the user
+ * typing a key or a model name anywhere in the UI.
+ */
+export async function fetchModels(cfg: AppConfig, provider: Provider): Promise<{ ok: boolean; models: string[]; message: string }> {
+  return testProvider(cfg, provider);
 }

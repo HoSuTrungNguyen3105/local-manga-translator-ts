@@ -3,7 +3,8 @@
 Dịch trang manga/comic sang tiếng Việt bằng **Groq Cloud** hoặc **Ollama local**. **Không có backend, không có database**:
 
 - OCR (`tesseract.js`), gọi API dịch (Groq/Ollama) và vẽ chữ tiếng Việt (Canvas) đều chạy **trong trình duyệt**.
-- Cài đặt (provider, API key, model, giọng văn…) lưu trong **localStorage** của trình duyệt.
+- **API key chỉ đọc từ file `frontend/.env`** (`VITE_GROQ_API_KEY`) – không nhập key trong giao diện, key không lưu trong localStorage. Cài đặt còn lại (provider, model đã chọn, giọng văn…) lưu trong **localStorage**.
+- Khi mở app lần đầu, app tự dùng key trong `.env` để **lấy danh sách model từ nhà cung cấp rồi hiện lên ô select** – chỉ việc chọn model để dịch, không phải gõ tên model.
 - Ảnh đã dịch chỉ nằm trong bộ nhớ của tab → bấm **“Tải tất cả ảnh (ZIP)”** để lưu toàn bộ (mỗi chương một thư mục, ảnh đánh số `001.jpg`, `002.jpg`…). Có cả nút **“Tải ZIP chương”** và tải từng ảnh.
 
 Gồm:
@@ -18,16 +19,18 @@ Yêu cầu Node.js ≥ 20 (chỉ để chạy Vite dev server).
 ```bash
 cd local-manga-translator-ts
 npm install
+# Tạo file env (chỉ làm 1 lần): copy frontend/.env.example thành frontend/.env
+# rồi điền VITE_GROQ_API_KEY=<key của bạn> vào đó
 npm run dev          # mở http://localhost:5173
 ```
 
 Trong cột Cài đặt:
 
-- **Groq Cloud**: dán API key (miễn phí tại https://console.groq.com/keys) → *Kiểm tra kết nối* → *Lưu cài đặt*.
-- **Ollama Local**: `ollama pull qwen2.5:7b` → chọn *Ollama Local* → *Kiểm tra kết nối* → *Lưu*.
+- **Groq Cloud**: key lấy từ `frontend/.env` (`VITE_GROQ_API_KEY`, miễn phí tại https://console.groq.com/keys) – giao diện chỉ hiện trạng thái *đã/chưa cấu hình*, không có ô nhập key. Vừa vào trang, danh sách model được lấy bằng key đó và hiện trong ô **select Model dịch** → chọn model → *Lưu cài đặt*. Sửa `.env` xong phải khởi động lại `npm run dev`.
+- **Ollama Local**: `ollama pull qwen2.5:7b` → chọn *Ollama Local* – danh sách model tự lấy từ Ollama (`/api/tags`) hiện trong ô select → *Kiểm tra kết nối* → *Lưu*. Địa chỉ mặc định lấy từ `VITE_OLLAMA_URL` trong `.env`.
   Ollama mặc định cho phép trang `localhost` gọi tới. Nếu báo lỗi kết nối/CORS, đặt biến môi trường `OLLAMA_ORIGINS=*` rồi khởi động lại Ollama.
 
-> API key nằm trong localStorage của trình duyệt này và được gửi thẳng từ trình duyệt tới Groq.
+> API key chỉ nằm trong file `frontend/.env` trên máy của bạn (đã git-ignore) và được gửi thẳng từ trình duyệt tới Groq.
 > Lần đầu OCR một ngôn ngữ, tesseract.js tải dữ liệu ngôn ngữ (~10–20MB) từ CDN; trình duyệt tự cache cho lần sau.
 
 Muốn build tĩnh: `npm run build` → thư mục `frontend/dist` mở bằng bất kỳ static server nào (`npm run preview`).

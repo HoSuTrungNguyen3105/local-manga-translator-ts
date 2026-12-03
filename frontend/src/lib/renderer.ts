@@ -5,7 +5,9 @@ import type { Box, Bubble } from '../types';
 // or FONT_URL with any Vietnamese-capable font (e.g. a comic font) to change the look.
 // ---------------------------------------------------------------------------
 const FONT_FAMILY = 'MangaVI';
-const FONT_URL = '/fonts/Inter-Bold.otf';
+// BASE_URL keeps this working both at the domain root (local dev) and under
+// a sub-path such as GitHub Pages (/local-manga-translator-ts/).
+const FONT_URL = `${import.meta.env.BASE_URL}fonts/Inter-Bold.otf`;
 let fontReady: Promise<void> | null = null;
 
 export function ensureFont(): Promise<void> {

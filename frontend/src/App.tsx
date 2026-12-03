@@ -100,7 +100,7 @@ export default function App() {
 
         <div className="ml-auto flex items-center gap-2">
           <BridgePill connected={bridge.connected} />
-          <a className="btn-ghost py-1.5 text-xs" href="/manga-translator.user.js" target="_blank" rel="noreferrer" title="Mở để cài bằng Tampermonkey">
+          <a className="btn-ghost py-1.5 text-xs" href={`${import.meta.env.BASE_URL}manga-translator.user.js`} target="_blank" rel="noreferrer" title="Mở để cài bằng Tampermonkey">
             <Globe className="h-3.5 w-3.5" /> Userscript
           </a>
           <button className="btn-ghost py-1.5 text-xs" onClick={clearAll} disabled={pages.size === 0}>
